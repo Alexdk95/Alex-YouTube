@@ -5,29 +5,16 @@
 
 package net.newpipe.app.screen.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
 import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.ListPreferenceEntry
@@ -36,8 +23,8 @@ import net.newpipe.app.composable.OptionLabel
 import net.newpipe.app.composable.PreferenceCategoryTitle
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SettingOption
+import net.newpipe.app.composable.SettingsScaffold
 import net.newpipe.app.composable.SwitchPreference
-import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.durationLabel
 import net.newpipe.app.composable.toEntries
 import net.newpipe.app.navigation.Destination
@@ -73,7 +60,6 @@ import newpipe.shared.generated.resources.content
 import newpipe.shared.generated.resources.content_language_title
 import newpipe.shared.generated.resources.country_codes
 import newpipe.shared.generated.resources.country_names
-import newpipe.shared.generated.resources.days
 import newpipe.shared.generated.resources.default_content_country_title
 import newpipe.shared.generated.resources.feed_fetch_channel_tabs
 import newpipe.shared.generated.resources.feed_fetch_channel_tabs_summary
@@ -82,7 +68,6 @@ import newpipe.shared.generated.resources.feed_update_threshold_summary
 import newpipe.shared.generated.resources.feed_update_threshold_title
 import newpipe.shared.generated.resources.feed_use_dedicated_fetch_method_summary
 import newpipe.shared.generated.resources.feed_use_dedicated_fetch_method_title
-import newpipe.shared.generated.resources.hours
 import newpipe.shared.generated.resources.image_quality_high
 import newpipe.shared.generated.resources.image_quality_low
 import newpipe.shared.generated.resources.image_quality_medium
@@ -94,11 +79,9 @@ import newpipe.shared.generated.resources.language_names
 import newpipe.shared.generated.resources.local_search_suggestions
 import newpipe.shared.generated.resources.main_page_content
 import newpipe.shared.generated.resources.main_page_content_summary
-import newpipe.shared.generated.resources.minutes
 import newpipe.shared.generated.resources.peertube_instance_url_summary
 import newpipe.shared.generated.resources.peertube_instance_url_title
 import newpipe.shared.generated.resources.remote_search_suggestions
-import newpipe.shared.generated.resources.seconds
 import newpipe.shared.generated.resources.settings_category_feed_title
 import newpipe.shared.generated.resources.show_age_restricted_content_summary
 import newpipe.shared.generated.resources.show_age_restricted_content_title
@@ -118,11 +101,12 @@ import newpipe.shared.generated.resources.thumbnail_cache_wipe_complete_notice
 import newpipe.shared.generated.resources.youtube_restricted_mode_enabled_summary
 import newpipe.shared.generated.resources.youtube_restricted_mode_enabled_title
 import org.jetbrains.compose.resources.StringArrayResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal val CHANNEL_TAB_OPTIONS = ChannelTab.entries.map { tab -> SettingOption(tab.showKey, tab.title) }
 
@@ -298,22 +282,11 @@ fun ContentSettingsScreenContent(
 
     fun selectedTitle(entries: List<ListPreferenceEntry>, value: String) = entries.firstOrNull { it.value == value }?.title.orEmpty()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = stringResource(Res.string.content),
-                onNavigateUp = onNavigateUp
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
-                .verticalScroll(rememberScrollState())
-                .padding(WindowInsets.navigationBars.asPaddingValues())
-        ) {
+    SettingsScaffold(
+        title = stringResource(Res.string.content),
+        onNavigateUp = onNavigateUp,
+        snackbarHostState = snackbarHostState
+    ) {
             if (usesSystemAppLanguageSettings) {
                 PreferenceRow(
                     title = stringResource(Res.string.app_language_title),
@@ -438,7 +411,7 @@ fun ContentSettingsScreenContent(
                 onValuesSelected = onFeedFetchChannelTabsChange
             )
         }
-    }
+
 }
 
 /**
