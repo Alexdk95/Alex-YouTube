@@ -5,24 +5,15 @@
 
 package net.newpipe.app.screen.settings
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewWrapper
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,8 +22,8 @@ import net.newpipe.app.composable.ListPreference
 import net.newpipe.app.composable.OptionLabel
 import net.newpipe.app.composable.PreferenceRow
 import net.newpipe.app.composable.SettingOption
+import net.newpipe.app.composable.SettingsScaffold
 import net.newpipe.app.composable.SwitchPreference
-import net.newpipe.app.composable.TopAppBar
 import net.newpipe.app.composable.noFileManagerMessage
 import net.newpipe.app.composable.toEntries
 import net.newpipe.app.navigation.LocalNavigator
@@ -42,7 +33,6 @@ import net.newpipe.app.platform.DownloadStorageActions
 import net.newpipe.app.platform.FolderPickResult
 import net.newpipe.app.preferences.DownloadPreferences.CHARSET_LETTERS_AND_DIGITS
 import net.newpipe.app.preferences.DownloadPreferences.CHARSET_MOST_SPECIAL
-import net.newpipe.app.preferences.DownloadPreferences.DEFAULT_DOWNLOAD_FOLDER
 import net.newpipe.app.preferences.DownloadPreferences.DEFAULT_FILE_CHARSET
 import net.newpipe.app.preferences.DownloadPreferences.DEFAULT_LIMIT_QUEUE
 import net.newpipe.app.preferences.DownloadPreferences.DEFAULT_MAXIMUM_RETRIES
@@ -55,7 +45,6 @@ import net.newpipe.app.preferences.DownloadPreferences.MAXIMUM_RETRY_COUNTS
 import net.newpipe.app.preview.ThemePreviewProvider
 import net.newpipe.app.viewmodel.settings.DownloadSettingsViewModel
 import newpipe.shared.generated.resources.Res
-import newpipe.shared.generated.resources.cancel
 import newpipe.shared.generated.resources.charset_letters_and_digits
 import newpipe.shared.generated.resources.charset_most_special_characters
 import newpipe.shared.generated.resources.download_path_audio_summary
@@ -124,7 +113,7 @@ fun DownloadSettingsScreen(
         storage.isStorageAccessFrameworkConfigurable
     }
 
-    var folderError by remember { mutableStateOf<DownloadFolderError?>(null) }
+    var folderError by rememberSaveable { mutableStateOf<DownloadFolderError?>(null) }
 
     fun handlePick(result: FolderPickResult, onPicked: (String) -> Unit) = when (result) {
         is FolderPickResult.Picked -> onPicked(result.folder)
@@ -213,86 +202,74 @@ fun DownloadSettingsScreenContent(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = stringResource(Res.string.settings_category_downloads_title),
-                onNavigateUp = onNavigateUp
+    SettingsScaffold(
+        title = stringResource(Res.string.settings_category_downloads_title),
+        onNavigateUp = onNavigateUp
+    ) {
+        SwitchPreference(
+            title = stringResource(Res.string.downloads_storage_ask_title),
+            summary = storageAskSummary,
+            checked = storageAsk,
+            onCheckedChange = onStorageAskChange
+        )
+
+        if (storageAvailable) {
+            SwitchPreference(
+                title = stringResource(Res.string.downloads_storage_use_saf_title),
+                summary = useStorageAccessFrameworkSummary,
+                checked = useStorageAccessFramework,
+                onCheckedChange = onUseStorageAccessFrameworkChange,
+                enabled = storageAccessFrameworkConfigurable
+            )
+            PreferenceRow(
+                title = stringResource(Res.string.download_path_title),
+                summary = videoDownloadFolder
+                    ?: stringResource(Res.string.download_path_summary),
+                enabled = !storageAsk,
+                onClick = onPickVideoFolder
+            )
+            PreferenceRow(
+                title = stringResource(Res.string.download_path_audio_title),
+                summary = audioDownloadFolder
+                    ?: stringResource(Res.string.download_path_audio_summary),
+                enabled = !storageAsk,
+                onClick = onPickAudioFolder
             )
         }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = paddingValues.calculateTopPadding())
-                .verticalScroll(rememberScrollState())
-                .padding(WindowInsets.navigationBars.asPaddingValues())
-        ) {
-            SwitchPreference(
-                title = stringResource(Res.string.downloads_storage_ask_title),
-                summary = storageAskSummary,
-                checked = storageAsk,
-                onCheckedChange = onStorageAskChange
-            )
 
-            if (storageAvailable) {
-                SwitchPreference(
-                    title = stringResource(Res.string.downloads_storage_use_saf_title),
-                    summary = useStorageAccessFrameworkSummary,
-                    checked = useStorageAccessFramework,
-                    onCheckedChange = onUseStorageAccessFrameworkChange,
-                    enabled = storageAccessFrameworkConfigurable
-                )
-                PreferenceRow(
-                    title = stringResource(Res.string.download_path_title),
-                    summary = videoDownloadFolder
-                        ?: stringResource(Res.string.download_path_summary),
-                    enabled = !storageAsk,
-                    onClick = onPickVideoFolder
-                )
-                PreferenceRow(
-                    title = stringResource(Res.string.download_path_audio_title),
-                    summary = audioDownloadFolder
-                        ?: stringResource(Res.string.download_path_audio_summary),
-                    enabled = !storageAsk,
-                    onClick = onPickAudioFolder
-                )
-            }
-
-            ListPreference(
-                title = stringResource(Res.string.settings_file_charset_title),
-                entries = charsetEntries,
-                selectedValue = fileCharset,
-                onValueSelected = onFileCharsetChange
-            )
-            EditTextPreference(
-                title = stringResource(Res.string.settings_file_replacement_character_title),
-                summary = stringResource(
-                    Res.string.settings_file_replacement_character_summary
-                ),
-                value = replacementCharacter,
-                onValueChange = onReplacementCharacterChange
-            )
-            ListPreference(
-                title = stringResource(Res.string.max_retry_msg),
-                entries = maximumRetryEntries,
-                selectedValue = maximumRetries,
-                onValueSelected = onMaximumRetriesChange,
-                summary = stringResource(Res.string.max_retry_desc)
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.pause_downloads_on_mobile),
-                summary = stringResource(Res.string.pause_downloads_on_mobile_desc),
-                checked = pauseOnMeteredNetwork,
-                onCheckedChange = onPauseOnMeteredNetworkChange
-            )
-            SwitchPreference(
-                title = stringResource(Res.string.enable_queue_limit),
-                summary = stringResource(Res.string.enable_queue_limit_desc),
-                checked = limitQueue,
-                onCheckedChange = onLimitQueueChange
-            )
-        }
+        ListPreference(
+            title = stringResource(Res.string.settings_file_charset_title),
+            entries = charsetEntries,
+            selectedValue = fileCharset,
+            onValueSelected = onFileCharsetChange
+        )
+        EditTextPreference(
+            title = stringResource(Res.string.settings_file_replacement_character_title),
+            summary = stringResource(
+                Res.string.settings_file_replacement_character_summary
+            ),
+            value = replacementCharacter,
+            onValueChange = onReplacementCharacterChange
+        )
+        ListPreference(
+            title = stringResource(Res.string.max_retry_msg),
+            entries = maximumRetryEntries,
+            selectedValue = maximumRetries,
+            onValueSelected = onMaximumRetriesChange,
+            summary = stringResource(Res.string.max_retry_desc)
+        )
+        SwitchPreference(
+            title = stringResource(Res.string.pause_downloads_on_mobile),
+            summary = stringResource(Res.string.pause_downloads_on_mobile_desc),
+            checked = pauseOnMeteredNetwork,
+            onCheckedChange = onPauseOnMeteredNetworkChange
+        )
+        SwitchPreference(
+            title = stringResource(Res.string.enable_queue_limit),
+            summary = stringResource(Res.string.enable_queue_limit_desc),
+            checked = limitQueue,
+            onCheckedChange = onLimitQueueChange
+        )
     }
 
     if (folderError != null) {
